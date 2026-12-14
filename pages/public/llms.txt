@@ -1,0 +1,31 @@
+# laravel-go-admin
+
+> Admin panel package for Laravel Go (`go.laravel.com`): one app hosts many panels; each panel hosts many resources; each resource maps to one model. Schema-driven React UI built with Blueprint.js.
+
+Module: `github.com/martinshaw/laravel-go-admin` (Go 1.27+, MIT License). Install with `go get github.com/martinshaw/laravel-go-admin`.
+
+## Key Features
+
+- **Multi-panel**: unique panel IDs and paths (`/admin`, `/app`, …) with brand, `CanAccess`, login, and resource lists.
+- **Model resources**: `Model()`, `Form()`, `Table()`; empty schemas fall back to `forms.FromModel` / `tables.FromModel`.
+- **Scaffolding**: `make:admin-panel`, `make:admin-resource`, `make:admin-policy` — resource forms/tables always prepopulated from model attributes.
+- **Authorization**: panel `CanAccess` plus resource policies (`ViewAny`, `View`, `Create`, `Update`, `Delete`); missing methods allow.
+- **Login**: uses a host named `login` route when present, otherwise the package login at `{path}/login`.
+
+## Documentation
+
+- [Documentation Home](https://martinshaw.github.io/laravel-go-admin/): Overview and quick start
+- [Introduction](https://martinshaw.github.io/laravel-go-admin/docs/introduction/): Panels and resources architecture
+- [Getting Started](https://martinshaw.github.io/laravel-go-admin/docs/getting-started/): Install and first panel
+- [How It Works](https://martinshaw.github.io/laravel-go-admin/docs/how-it-works/): Routes, embedded SPA, JSON CRUD
+- [Configuration](https://martinshaw.github.io/laravel-go-admin/docs/configuration/): `admin.Config` and panels
+- [Panels](https://martinshaw.github.io/laravel-go-admin/docs/panels/): Panel builder API
+- [Resources](https://martinshaw.github.io/laravel-go-admin/docs/resources/): Model binding and schemas
+- [Forms](https://martinshaw.github.io/laravel-go-admin/docs/forms/): Form fields from model attributes
+- [Tables](https://martinshaw.github.io/laravel-go-admin/docs/tables/): List columns, search, and sort
+- [Authorization](https://martinshaw.github.io/laravel-go-admin/docs/authorization/): CanAccess and policies
+- [Login](https://martinshaw.github.io/laravel-go-admin/docs/login/): Host vs package login
+- [Commands](https://martinshaw.github.io/laravel-go-admin/docs/commands/): Generators
+- [Testing](https://martinshaw.github.io/laravel-go-admin/docs/testing/): laraveltest harness
+- [Examples](https://martinshaw.github.io/laravel-go-admin/docs/examples/): Blog example with two panels
+- [GitHub Repository](https://github.com/martinshaw/laravel-go-admin): Source and [Go Reference](https://pkg.go.dev/github.com/martinshaw/laravel-go-admin)

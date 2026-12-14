@@ -1,0 +1,5 @@
+# Dependencies only. dist/ is committed for go:embed (see embed.go).
+node_modules/
+.env
+.env.*
+!.env.example

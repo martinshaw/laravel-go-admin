@@ -1,0 +1,7 @@
+node_modules/
+pages/dist/
+pages/.astro/
+pages/doc-source/
+examples/*/storage/
+**/*.sqlite
+**/*.sqlite-*

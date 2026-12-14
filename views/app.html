@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{csrfToken}}">
+    <title>{{.Brand}}</title>
+    <link rel="stylesheet" href="{{vendorAsset "admin" "style.css"}}">
+</head>
+<body>
+    <div
+        id="admin-root"
+        data-base="{{.Base}}"
+        data-panel="{{.Panel}}"
+        data-brand="{{.Brand}}"
+        data-csrf="{{csrfToken}}"
+        data-guest="{{if .Guest}}true{{else}}false{{end}}"
+        data-login-path="{{.LoginPath}}"
+    ></div>
+    <script type="module" src="{{vendorAsset "admin" "app.js"}}"></script>
+</body>
+</html>

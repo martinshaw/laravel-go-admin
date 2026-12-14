@@ -1,0 +1,850 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { highlightCode } from "../lib/docs";
+
+const base = import.meta.env.BASE_URL;
+const installCmd = "go get github.com/martinshaw/laravel-go-admin@latest";
+
+const sections = [
+  { id: "package", label: "The package" },
+  { id: "panels", label: "Panels" },
+  { id: "resources", label: "Resources" },
+  { id: "authorization", label: "Authorization" },
+  { id: "docs", label: "Docs" },
+];
+
+const panelsSnippet = await highlightCode(`admin.New(func(cfg *admin.Config) {
+  cfg.Panels = []*admin.Panel{
+    admin.NewPanel("admin").
+      Path("/admin").
+      BrandName("Admin").
+      Resources(PostResource{}, UserResource{}),
+    admin.NewPanel("app").
+      Path("/app").
+      BrandName("App").
+      Resources(UserResource{}),
+  }
+})`, "go");
+
+const resourcesSnippet = await highlightCode(`type PostResource struct{}
+
+func (PostResource) Model() any {
+  return models.Post{}
+}
+
+func (PostResource) Form() forms.Schema {
+  return forms.FromModel(models.Post{})
+}
+
+func (PostResource) Table() tables.Schema {
+  return tables.FromModel(models.Post{})
+}`, "go");
+
+const authSnippet = await highlightCode(`admin.NewPanel("admin").
+  CanAccess(func(r *web.Request) bool {
+    return auth.ID(r) != ""
+  }).
+  Resources(PostResource{})
+
+// Resource Policy: missing methods allow the action.
+func (p PostPolicy) ViewAny(r *web.Request) error {
+  return auth.Allow(true)
+}`, "go");
+---
+<BaseLayout title="laravel-go-admin">
+  <main id="main">
+    <section class="hero">
+      <div class="container">
+        <h1 class="hero__title">
+          Powerful admin panels for Laravel Go
+        </h1>
+        <p class="hero__lead">
+          One app, many panels, many resources — each mapped to a Laravel Go
+          model. Schema-driven React UI with Blueprint.js; forms and tables
+          scaffolded from your model structs.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href={`${base}docs/getting-started/`}>
+            Get started <span class="chev" aria-hidden="true">›</span>
+          </a>
+          <div class="install" data-install>
+            <span class="install__prompt" aria-hidden="true">$</span>
+            <code>{installCmd}</code>
+            <button
+              type="button"
+              class="install__copy"
+              data-copy={installCmd}
+              aria-label="Copy install command"
+            >
+              <svg class="install__icon install__icon--copy" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="5" y="5" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <svg class="install__icon install__icon--check" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="install__status" aria-live="polite"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <figure class="visual">
+      <div class="container visual__inner">
+        <div class="visual__meta">
+          <span>panels</span>
+          <span>tables</span>
+          <span>forms</span>
+          <span>policies</span>
+        </div>
+
+        <div
+          class="mood"
+          role="img"
+          aria-label="Abstract admin surface: a panel shell with a resource list and a form sheet."
+        >
+          <div class="mood__shell" aria-hidden="true">
+            <div class="mood__rail">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="mood__stage">
+              <div class="mood__list">
+                <i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="mood__sheet">
+                <b></b><b></b><b class="mood__sheet-short"></b>
+                <em></em>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <nav class="section-nav" aria-label="On this page">
+      <div class="container section-nav__inner">
+        {
+          sections.map((s) => (
+            <a href={`#${s.id}`}>{s.label}</a>
+          ))
+        }
+      </div>
+    </nav>
+
+    <section id="package" class="section">
+      <div class="container">
+        <h2 class="section__title">
+          Batteries for admin. Idiomatic Go.
+          Panels, model resources, and a schema-driven UI designed to work as one
+          package on top of Laravel Go.
+        </h2>
+        <div class="feature-grid">
+          <div>
+            <h3>Panels</h3>
+            <ul class="feature-list">
+              <li>
+                <a href={`${base}docs/panels/`}>Multiple panels</a>
+                <span>Unique paths and brands on one application.</span>
+              </li>
+              <li>
+                <a href={`${base}docs/login/`}>Configurable login</a>
+                <span>Host <code>login</code> route when present, else package login.</span>
+              </li>
+              <li>
+                <a href={`${base}docs/configuration/`}>Configuration</a>
+                <span><code>admin.New</code> hooks and panel builders.</span>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Resources</h3>
+            <ul class="feature-list">
+              <li>
+                <a href={`${base}docs/resources/`}>Model binding</a>
+                <span>Each resource maps to one Laravel Go model.</span>
+              </li>
+              <li>
+                <a href={`${base}docs/forms/`}>Forms</a>
+                <span>Text, email, toggle, date, and more from struct fields.</span>
+              </li>
+              <li>
+                <a href={`${base}docs/tables/`}>Tables</a>
+                <span>Searchable, sortable columns from the same attributes.</span>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Workflow</h3>
+            <ul class="feature-list">
+              <li>
+                <a href={`${base}docs/commands/`}>Generators</a>
+                <span><code>make:admin-panel</code>, resource, and policy.</span>
+              </li>
+              <li>
+                <a href={`${base}docs/authorization/`}>Authorization</a>
+                <span>Panel <code>CanAccess</code> plus resource policies.</span>
+              </li>
+              <li>
+                <a href={`${base}docs/examples/`}>Examples</a>
+                <span>Runnable blog app with two panels.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panels" class="section section--band">
+      <div class="container split">
+        <div>
+          <h2 class="section__heading">Register panels on the app.</h2>
+          <p class="section__copy">
+            Each panel owns a path, brand name, access callback, resource list,
+            and login settings. Mount as many as you need — IDs and paths stay
+            unique.
+          </p>
+          <a class="text-link" href={`${base}docs/panels/`}>Panels docs <span aria-hidden="true">›</span></a>
+        </div>
+        <Fragment set:html={panelsSnippet} />
+      </div>
+    </section>
+
+    <section id="resources" class="section">
+      <div class="container split">
+        <div>
+          <h2 class="section__heading">Resources from model attributes.</h2>
+          <p class="section__copy">
+            <code>forms.FromModel</code> and <code>tables.FromModel</code> read
+            exported columns and pick field types. Generators write the same
+            scaffolds so you never start from empty stubs.
+          </p>
+          <a class="text-link" href={`${base}docs/resources/`}>Resources docs <span aria-hidden="true">›</span></a>
+        </div>
+        <Fragment set:html={resourcesSnippet} />
+      </div>
+    </section>
+
+    <section id="authorization" class="section section--band">
+      <div class="container split">
+        <div>
+          <h2 class="section__heading">Authorize panels and records.</h2>
+          <p class="section__copy">
+            Panel <code>CanAccess</code> gates the whole UI. Resource policies
+            decide list, view, create, update, and delete. A missing method
+            allows the action.
+          </p>
+          <a class="text-link" href={`${base}docs/authorization/`}>Authorization docs <span aria-hidden="true">›</span></a>
+        </div>
+        <Fragment set:html={authSnippet} />
+      </div>
+    </section>
+
+    <section id="docs" class="section section--cta">
+      <div class="container cta">
+        <div>
+          <h2 class="section__heading">Start with the docs.</h2>
+          <p class="section__copy">
+            This site is generated from the package <code>docs/</code> markdown
+            on every release. What you read here is what ships in the repository.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn-primary" href={`${base}docs/introduction/`}>
+              Read the introduction <span class="chev" aria-hidden="true">›</span>
+            </a>
+            <a class="btn btn-ghost" href={`${base}docs/examples/`}>Browse examples</a>
+          </div>
+        </div>
+        <ul class="link-list">
+          <li><a href={`${base}docs/getting-started/`}>Getting started</a></li>
+          <li><a href={`${base}docs/how-it-works/`}>How it works</a></li>
+          <li><a href={`${base}docs/forms/`}>Forms</a></li>
+          <li><a href={`${base}docs/tables/`}>Tables</a></li>
+          <li><a href={`${base}docs/commands/`}>Commands</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>("[data-copy]");
+  const install = btn?.closest<HTMLElement>("[data-install]");
+  const status = btn?.querySelector(".install__status");
+  let resetTimer = 0;
+
+  btn?.addEventListener("click", async () => {
+    const value = btn.getAttribute("data-copy") || "";
+    try {
+      await navigator.clipboard.writeText(value);
+      window.clearTimeout(resetTimer);
+      btn.dataset.copied = "true";
+      install?.setAttribute("data-flash", "");
+      btn.setAttribute("aria-label", "Copied");
+      if (status) status.textContent = "Copied";
+      resetTimer = window.setTimeout(() => {
+        delete btn.dataset.copied;
+        install?.removeAttribute("data-flash");
+        btn.setAttribute("aria-label", "Copy install command");
+        if (status) status.textContent = "";
+      }, 1600);
+    } catch {
+      if (status) status.textContent = "Copy failed";
+    }
+  });
+</script>
+
+<style>
+  .hero {
+    padding: clamp(4rem, 12vh, 7rem) 0 2.5rem;
+  }
+
+  .hero__title {
+    margin: 0 0 1.25rem;
+    max-width: 22ch;
+    font-size: clamp(2rem, 5.5vw, 3.25rem);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+  }
+
+  .hero__lead {
+    margin: 0 0 1.75rem;
+    max-width: 40rem;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+
+  .hero__lead code {
+    font-size: 0.9em;
+    color: var(--ink);
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .install {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: min(100%, 28rem);
+    padding: 0.55rem 0.65rem 0.55rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--ink);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .install__prompt {
+    color: var(--muted-2);
+  }
+
+  .install code {
+    flex: 1;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .install__copy {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .install__copy:hover {
+    color: var(--ink);
+  }
+
+  .install__icon {
+    display: block;
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+
+  .install__icon--check {
+    position: absolute;
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  .install__copy[data-copied] {
+    color: var(--ink);
+  }
+
+  .install__copy[data-copied] .install__icon--copy {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  .install__copy[data-copied] .install__icon--check {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .install__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .install[data-flash] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px rgba(33, 32, 28, 0.08);
+  }
+
+  .visual {
+    margin: 2rem 0 0;
+    background: var(--olive);
+    color: #f4f5ef;
+    overflow: hidden;
+  }
+
+  .visual__inner {
+    padding: 2.25rem 0 2.75rem;
+  }
+
+  .visual__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    opacity: 0.88;
+    margin-bottom: 1.5rem;
+  }
+
+  .mood__shell {
+    display: grid;
+    grid-template-columns: 3.25rem 1fr;
+    min-height: clamp(14rem, 32vw, 18rem);
+    border: 1px solid rgba(244, 245, 239, 0.22);
+    border-radius: var(--radius);
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 42%),
+      rgba(20, 24, 12, 0.28);
+    overflow: hidden;
+  }
+
+  .mood__rail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1.1rem 0.85rem;
+    border-right: 1px solid rgba(244, 245, 239, 0.16);
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  .mood__rail span {
+    display: block;
+    height: 0.45rem;
+    border-radius: 1px;
+    background: rgba(244, 245, 239, 0.35);
+  }
+
+  .mood__rail span:nth-child(1) {
+    width: 100%;
+  }
+
+  .mood__rail span:nth-child(2) {
+    width: 72%;
+    opacity: 0.7;
+  }
+
+  .mood__rail span:nth-child(3) {
+    width: 84%;
+    opacity: 0.45;
+  }
+
+  .mood__stage {
+    position: relative;
+    padding: 1.25rem 1.35rem;
+  }
+
+  .mood__list {
+    display: grid;
+    gap: 0.7rem;
+    max-width: 58%;
+    padding-top: 0.35rem;
+  }
+
+  .mood__list i {
+    display: block;
+    height: 0.7rem;
+    border-radius: 1px;
+    background: rgba(244, 245, 239, 0.22);
+  }
+
+  .mood__list i:nth-child(1) {
+    width: 92%;
+    background: rgba(244, 245, 239, 0.38);
+  }
+
+  .mood__list i:nth-child(2) {
+    width: 78%;
+  }
+
+  .mood__list i:nth-child(3) {
+    width: 86%;
+  }
+
+  .mood__list i:nth-child(4) {
+    width: 64%;
+    opacity: 0.75;
+  }
+
+  .mood__list i:nth-child(5) {
+    width: 71%;
+    opacity: 0.5;
+  }
+
+  .mood__sheet {
+    position: absolute;
+    right: 1.1rem;
+    top: 1.1rem;
+    bottom: 1.1rem;
+    width: min(38%, 15rem);
+    display: grid;
+    align-content: start;
+    gap: 0.7rem;
+    padding: 1rem 1rem 1.15rem;
+    border: 1px solid rgba(244, 245, 239, 0.28);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: -18px 14px 40px rgba(0, 0, 0, 0.18);
+  }
+
+  .mood__sheet b {
+    display: block;
+    height: 1.55rem;
+    border-radius: 1px;
+    border: 1px solid rgba(244, 245, 239, 0.22);
+    background: rgba(20, 24, 12, 0.18);
+  }
+
+  .mood__sheet-short {
+    width: 62%;
+  }
+
+  .mood__sheet em {
+    display: block;
+    width: 4.5rem;
+    height: 1.35rem;
+    margin-top: 0.35rem;
+    border-radius: 1px;
+    background: rgba(244, 245, 239, 0.82);
+  }
+
+  @media (max-width: 640px) {
+    .mood__shell {
+      grid-template-columns: 2.5rem 1fr;
+      min-height: 16rem;
+    }
+
+    .mood__list {
+      max-width: 48%;
+    }
+
+    .mood__sheet {
+      width: 46%;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mood__sheet {
+      animation: mood-sheet 700ms ease both;
+    }
+
+    .mood__list i {
+      animation: mood-row 560ms ease both;
+    }
+
+    .mood__list i:nth-child(2) {
+      animation-delay: 50ms;
+    }
+
+    .mood__list i:nth-child(3) {
+      animation-delay: 100ms;
+    }
+
+    .mood__list i:nth-child(4) {
+      animation-delay: 150ms;
+    }
+
+    .mood__list i:nth-child(5) {
+      animation-delay: 200ms;
+    }
+  }
+
+  @keyframes mood-sheet {
+    from {
+      opacity: 0;
+      transform: translate(10px, 8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes mood-row {
+    from {
+      opacity: 0;
+      transform: translateX(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .section-nav {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 40;
+    background: rgba(253, 253, 252, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .section-nav__inner {
+    display: flex;
+    gap: 0.25rem 1.25rem;
+    overflow-x: auto;
+    padding: 0.85rem 0;
+    scrollbar-width: none;
+  }
+
+  .section-nav__inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .section-nav a {
+    flex-shrink: 0;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .section-nav a:hover {
+    color: var(--ink);
+  }
+
+  .section {
+    padding: clamp(3rem, 8vw, 5rem) 0;
+  }
+
+  .section--band {
+    background: var(--bg-soft);
+    border-block: 1px solid var(--line);
+  }
+
+  .section--cta {
+    padding-bottom: clamp(4rem, 10vw, 6rem);
+  }
+
+  .section__title {
+    margin: 0 0 2.5rem;
+    max-width: 42rem;
+    font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.35;
+  }
+
+  .section__heading {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+
+  .section__copy {
+    margin: 0 0 1.1rem;
+    max-width: 34rem;
+    color: var(--muted);
+    font-size: 1.02rem;
+  }
+
+  .section__copy code {
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius);
+  }
+
+  .feature-grid {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 800px) {
+    .feature-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.5rem;
+    }
+  }
+
+  .feature-grid h3 {
+    margin: 0 0 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .feature-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .feature-list a {
+    display: block;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--ink);
+    margin-bottom: 0.2rem;
+  }
+
+  .feature-list a:hover {
+    color: var(--accent);
+  }
+
+  .feature-list span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .feature-list code {
+    font-size: 0.85em;
+  }
+
+  .split {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 880px) {
+    .split {
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+
+    .split > :global(.code-panel) {
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+
+  :global(pre.code-panel) {
+    margin: 0;
+    padding: 1.15rem 1.25rem;
+    border: 1px solid #2a2a27;
+    border-radius: var(--radius);
+    background: #22272e !important;
+    color: #adbac7;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :global(pre.code-panel code) {
+    font-family: inherit;
+    font-size: inherit;
+    background: transparent;
+    padding: 0;
+    border: 0;
+    color: inherit;
+  }
+
+  :global(pre.code-panel.shiki .line) {
+    display: inline-block;
+    width: 100%;
+  }
+
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .text-link:hover {
+    color: var(--accent);
+  }
+
+  .cta {
+    display: grid;
+    gap: 2rem;
+    padding: 2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-soft);
+  }
+
+  @media (min-width: 800px) {
+    .cta {
+      grid-template-columns: 1.4fr 0.8fr;
+      align-items: center;
+      padding: 2.5rem;
+    }
+  }
+
+  .link-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .link-list a {
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .link-list a:hover {
+    color: var(--accent);
+  }
+</style>

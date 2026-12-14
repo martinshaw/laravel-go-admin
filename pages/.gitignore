@@ -1,0 +1,8 @@
+# Local to pages/ — also listed in the repo root .gitignore.
+node_modules/
+dist/
+.astro/
+doc-source/
+.env
+.env.*
+!.env.example

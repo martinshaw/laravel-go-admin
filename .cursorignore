@@ -1,0 +1,14 @@
+# Keep agent context lean; source of truth is still in git.
+node_modules/
+pages/dist/
+pages/.astro/
+pages/doc-source/
+examples/*/storage/
+**/*.sqlite
+**/*.sqlite-*
+**/*.test
+**/*.out
+**/*.exe
+.env
+.env.*
+!.env.example

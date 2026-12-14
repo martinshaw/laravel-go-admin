@@ -1,0 +1,23 @@
+{
+  "name": "laravel-go-admin-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && rm -f dist/index.html"
+  },
+  "dependencies": {
+    "@blueprintjs/core": "^6.24.0",
+    "@blueprintjs/datetime": "^6.0.6",
+    "@blueprintjs/icons": "^6.17.0",
+    "@blueprintjs/select": "^6.0.10",
+    "@blueprintjs/table": "^6.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router": "^7.18.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.11"
+  }
+}

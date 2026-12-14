@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            examples/*/go.sum
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Example modules
+        run: |
+          set -euo pipefail
+          for dir in examples/*/; do
+            echo "::group::${dir}"
+            (
+              cd "$dir"
+              go mod tidy
+              go test ./...
+              go build -o /dev/null .
+            )
+            echo "::endgroup::"
+          done
