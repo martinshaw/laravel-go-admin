@@ -1,0 +1,58 @@
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors / local agent UI state (keep .cursorignore committed)
+.idea/
+.vscode/
+*.swp
+*~
+.cursor/
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+coverage.txt
+*.coverprofile
+profile.cov
+vendor/
+go.work
+go.work.sum
+
+# Env (keep committed *.example files)
+.env
+.env.*
+!.env.example
+
+# Local databases and Laravel Go storage
+*.sqlite
+*.sqlite-*
+storage/
+examples/*/storage/
+
+# Node (ui/dist is committed — go:embed ui/dist)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.pnpm-store/
+
+# Astro / Pages site build output (source is pages/src + docs/)
+pages/dist/
+pages/.astro/
+pages/doc-source/
+
+# Logs / temp
+*.log
+tmp/
+temp/
+.cache/
