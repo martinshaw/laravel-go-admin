@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"context"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -93,16 +92,16 @@ func (b boundResource) list(r *web.Request) (map[string]any, error) {
 	}, nil
 }
 
-func (b boundResource) find(ctx context.Context, id string) (any, error) {
+func (b boundResource) find(r *web.Request, id string) (any, error) {
 	ptr := newPointer(b.raw.Model())
-	err := db.Table(b.tableName()).Where("id", "=", id).FirstInto(ctx, ptr)
+	err := db.Table(b.tableName()).Where("id", "=", id).FirstInto(r, ptr)
 	if err != nil {
 		return nil, err
 	}
 	return ptr, nil
 }
 
-func (b boundResource) create(ctx context.Context, values map[string]any) (any, error) {
+func (b boundResource) create(r *web.Request, values map[string]any) (any, error) {
 	ptr := newPointer(b.raw.Model())
 	if err := fillStruct(ptr, values, b.form().Names()); err != nil {
 		return nil, err
@@ -110,19 +109,35 @@ func (b boundResource) create(ctx context.Context, values map[string]any) (any, 
 	now := time.Now().UTC()
 	setTimeField(ptr, "CreatedAt", now)
 	setTimeField(ptr, "UpdatedAt", now)
+	if err := b.beforeCreate(r, ptr); err != nil {
+		return nil, err
+	}
+	if err := b.beforeSave(r, ptr); err != nil {
+		return nil, err
+	}
 	vals, err := structValues(ptr, true)
 	if err != nil {
 		return nil, err
 	}
-	id, err := db.Table(b.tableName()).InsertGetID(ctx, vals)
+	id, err := db.Table(b.tableName()).InsertGetID(r, vals)
 	if err != nil {
 		return nil, err
 	}
-	return b.find(ctx, strconv.FormatInt(id, 10))
+	rec, err := b.find(r, strconv.FormatInt(id, 10))
+	if err != nil {
+		return nil, err
+	}
+	if err := b.afterCreate(r, rec); err != nil {
+		return nil, err
+	}
+	if err := b.afterSave(r, rec); err != nil {
+		return nil, err
+	}
+	return rec, nil
 }
 
-func (b boundResource) update(ctx context.Context, id string, values map[string]any) (any, error) {
-	existing, err := b.find(ctx, id)
+func (b boundResource) update(r *web.Request, id string, values map[string]any) (any, error) {
+	existing, err := b.find(r, id)
 	if err != nil {
 		return nil, err
 	}
@@ -130,19 +145,38 @@ func (b boundResource) update(ctx context.Context, id string, values map[string]
 		return nil, err
 	}
 	setTimeField(existing, "UpdatedAt", time.Now().UTC())
+	if err := b.beforeSave(r, existing); err != nil {
+		return nil, err
+	}
 	vals, err := structValues(existing, false)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := db.Table(b.tableName()).Where("id", "=", id).Update(ctx, vals); err != nil {
+	if _, err := db.Table(b.tableName()).Where("id", "=", id).Update(r, vals); err != nil {
 		return nil, err
 	}
-	return b.find(ctx, id)
+	rec, err := b.find(r, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := b.afterSave(r, rec); err != nil {
+		return nil, err
+	}
+	return rec, nil
 }
 
-func (b boundResource) delete(ctx context.Context, id string) error {
-	_, err := db.Table(b.tableName()).Where("id", "=", id).Delete(ctx)
-	return err
+func (b boundResource) delete(r *web.Request, id string) error {
+	rec, err := b.find(r, id)
+	if err != nil {
+		return err
+	}
+	if err := b.beforeDelete(r, rec); err != nil {
+		return err
+	}
+	if _, err := db.Table(b.tableName()).Where("id", "=", id).Delete(r); err != nil {
+		return err
+	}
+	return b.afterDelete(r, rec)
 }
 
 func newPointer(model any) any {

@@ -28,6 +28,7 @@ func (p *Package) registerRoutes(route *routing.Router) {
 			authed.Put("/api/{resource}/records/{id}", p.updateRecord)
 			authed.Patch("/api/{resource}/records/{id}", p.updateRecord)
 			authed.Delete("/api/{resource}/records/{id}", p.destroyRecord)
+			authed.Post("/api/{resource}/records/{id}/actions/{action}", p.runAction)
 			authed.Get("/{path...}", p.shell)
 		})
 	}

@@ -19,6 +19,8 @@ Human docs live in `docs/`. Do not dump them into context.
 | [admin.go](admin.go) | `Package`, `New`, `Register` |
 | [panel.go](panel.go) | Multi-panel builder |
 | [resource.go](resource.go) | Resource + model binding |
+| [hooks.go](hooks.go) | Optional mutate / before / after lifecycle hooks |
+| [tables/action.go](tables/action.go) | Filament-style row Actions |
 | [inspect/fields.go](inspect/fields.go) | Model attributes → form/table kinds |
 | [commands.go](commands.go) | `make:admin-panel`, `make:admin-resource`, `make:admin-policy` |
 | [helpers_test.go](helpers_test.go) | laraveltest harness |
