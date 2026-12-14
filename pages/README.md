@@ -37,7 +37,8 @@ published** (and via `workflow_dispatch`).
 One-time repo settings:
 
 1. Settings → Pages → Build and deployment → Source: **GitHub Actions**
-2. Publish a release (or run the workflow manually)
+2. Environments → `github-pages` → Deployment branches/tags: allow `master` **and** tag pattern `v*` (releases deploy from tags)
+3. Publish a release (or run the workflow manually)
 
 Site URL (project pages):
 https://martinshaw.github.io/laravel-go-admin/
