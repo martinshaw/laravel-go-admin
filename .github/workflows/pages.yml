@@ -34,7 +34,7 @@ jobs:
         run: |
           npm ci
           npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: pages/dist
   deploy:
@@ -47,3 +47,6 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          # Fail clearly if Pages is not configured for GitHub Actions.
+          error_count: 10
