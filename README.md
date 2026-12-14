@@ -1,11 +1,13 @@
 # laravel-go-admin
 
 [![CI](https://github.com/martinshaw/laravel-go-admin/actions/workflows/ci.yml/badge.svg)](https://github.com/martinshaw/laravel-go-admin/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0A66C2)](https://martinshaw.github.io/laravel-go-admin/)
 [![Go](https://img.shields.io/github/go-mod/go-version/martinshaw/laravel-go-admin)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Admin panels for [Laravel Go](https://laravel.com/go): one app, many panels, many resources, each mapped to a model. Schema-driven React UI built with Blueprint.js.
 
+**Docs site:** [martinshaw.github.io/laravel-go-admin](https://martinshaw.github.io/laravel-go-admin/)  
 **Module:** `github.com/martinshaw/laravel-go-admin`
 
 ## Install
@@ -47,6 +49,8 @@ laravel make:admin-resource Post --panel=admin
 ```
 
 ## Docs
+
+Browse the published docs at **[martinshaw.github.io/laravel-go-admin](https://martinshaw.github.io/laravel-go-admin/)**, or the markdown sources in-repo:
 
 - [Getting started](docs/getting-started.md)
 - [Panels](docs/panels.md)

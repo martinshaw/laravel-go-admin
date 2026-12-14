@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.2 — 2026-12-14
+
+- Enable GitHub Pages (Actions source) and link the docs site from the README.
+- Set the GitHub repository description and homepage URL.
+
 ## 0.1.1 — 2026-12-14
 
 - Filament-style table row `Actions()` (full replaceable slice; default Edit/Delete).
