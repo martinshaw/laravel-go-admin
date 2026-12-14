@@ -18,8 +18,30 @@ import { api } from "./api.js";
 import { formatCell } from "./format.js";
 
 const PER_PAGE = 30;
-const ACTIONS_WIDTH = 108;
+const ACTION_BTN_WIDTH = 36;
+const ACTIONS_PAD = 24;
+const MIN_ACTIONS_WIDTH = 108;
 const MIN_COLUMN_WIDTH = 72;
+
+function actionsColumnWidth(actions) {
+  const count = Math.max(actions?.length || 0, 2);
+  return Math.max(MIN_ACTIONS_WIDTH, count * ACTION_BTN_WIDTH + ACTIONS_PAD);
+}
+
+function actionIntent(color) {
+  switch (color) {
+    case "primary":
+      return Intent.PRIMARY;
+    case "success":
+      return Intent.SUCCESS;
+    case "warning":
+      return Intent.WARNING;
+    case "danger":
+      return Intent.DANGER;
+    default:
+      return undefined;
+  }
+}
 
 export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
   const { slug } = useParams();
@@ -37,7 +59,9 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [query, setQuery] = useState(searchParams.get("search") || "");
-  const [pending, setPending] = useState(null);
+  const [pending, setPending] = useState(null); // { kind: 'delete'|'action', id, action? }
+  const [revealedPassword, setRevealedPassword] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
   const [tableWidth, setTableWidth] = useState(0);
   const [columnWidths, setColumnWidths] = useState([]);
   const [drafts, setDrafts] = useState({});
@@ -49,6 +73,14 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
   const sort = searchParams.get("sort") || "";
   const dir = searchParams.get("dir") === "desc" ? "desc" : "asc";
   const columns = meta?.table?.columns || [];
+  const actions = useMemo(() => {
+    if (meta?.actions?.length) return meta.actions;
+    return [
+      { name: "edit", builtin: "edit", icon: "edit", label: "Edit" },
+      { name: "delete", builtin: "delete", icon: "trash", label: "Delete", color: "danger", confirm: "Delete this record?" },
+    ];
+  }, [meta?.actions]);
+  const actionsWidth = actionsColumnWidth(actions);
   const columnNames = columns.map((c) => c.name).join("\0");
   const dirty = Object.keys(drafts).length > 0;
 
@@ -77,16 +109,16 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
     setColumnWidths((prev) => {
       const expected = columns.length + 1;
       if (!(tableWidth > 0) || columns.length === 0) {
-        return columnWidthsFor(tableWidth, columns);
+        return columnWidthsFor(tableWidth, columns, actionsWidth);
       }
       if (!prev.length || prev.length !== expected) {
-        return columnWidthsFor(tableWidth, columns);
+        return columnWidthsFor(tableWidth, columns, actionsWidth);
       }
-      return fillWidthsToContainer(prev, tableWidth);
+      return fillWidthsToContainer(prev, tableWidth, -1, columns, actionsWidth);
     });
     // columnNames captures column identity; columns is read from the latest render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tableWidth, columnNames]);
+  }, [tableWidth, columnNames, actionsWidth]);
 
   useEffect(() => {
     setQuery(searchParams.get("search") || "");
@@ -244,8 +276,8 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
   }
 
   async function destroy() {
-    if (!pending) return;
-    const id = pending;
+    if (!pending || pending.kind !== "delete") return;
+    const id = pending.id;
     setPending(null);
     await api(base, csrf, "DELETE", `/api/${slug}/records/${id}`);
     setRows((prev) => prev.filter((row) => String(row.id) !== String(id)));
@@ -257,32 +289,72 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
     setTotal((n) => Math.max(0, n - 1));
   }
 
+  async function invokeCustomAction(id, action) {
+    setActionBusy(true);
+    setError("");
+    try {
+      const result = await api(base, csrf, "POST", `/api/${slug}/records/${id}/actions/${action.name}`);
+      if (result && typeof result.password === "string" && result.password) {
+        setRevealedPassword(result.password);
+      }
+    } catch (err) {
+      setError(err.message || "Could not run action.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function runPendingAction() {
+    if (!pending || pending.kind !== "action" || !pending.action) return;
+    const { id, action } = pending;
+    setPending(null);
+    await invokeCustomAction(id, action);
+  }
+
+  function onActionClick(id, action) {
+    if (action.builtin === "edit") {
+      navigate(`/${slug}/${id}/edit`);
+      return;
+    }
+    if (action.builtin === "delete") {
+      setPending({ kind: "delete", id, action });
+      return;
+    }
+    if (action.confirm) {
+      setPending({ kind: "action", id, action });
+      return;
+    }
+    void invokeCustomAction(id, action);
+  }
+
   const resolvedColumnWidths = useMemo(() => {
     const expected = columns.length + 1;
     if (columnWidths.length === expected) {
-      return tableWidth > 0 ? fillWidthsToContainer(columnWidths, tableWidth) : columnWidths;
+      return tableWidth > 0
+        ? fillWidthsToContainer(columnWidths, tableWidth, -1, columns, actionsWidth)
+        : columnWidths;
     }
-    return columnWidthsFor(tableWidth, columns);
-  }, [columnWidths, columns, tableWidth]);
+    return columnWidthsFor(tableWidth, columns, actionsWidth);
+  }, [columnWidths, columns, tableWidth, actionsWidth]);
 
   const deps = useMemo(
-    () => [rows, sort, dir, selectedId, listEpoch, tableWidth, drafts, resolvedColumnWidths],
-    [rows, sort, dir, selectedId, listEpoch, tableWidth, drafts, resolvedColumnWidths],
+    () => [rows, sort, dir, selectedId, listEpoch, tableWidth, drafts, resolvedColumnWidths, actions],
+    [rows, sort, dir, selectedId, listEpoch, tableWidth, drafts, resolvedColumnWidths, actions],
   );
 
   function onColumnWidthChanged(index, size) {
     setColumnWidths((prev) => {
       const expected = columns.length + 1;
       const base =
-        prev.length === expected ? [...prev] : columnWidthsFor(tableWidth, columns);
+        prev.length === expected ? [...prev] : columnWidthsFor(tableWidth, columns, actionsWidth);
       if (index < 0 || index >= base.length) return base;
       const actionsIndex = base.length - 1;
       if (index === actionsIndex) {
-        base[index] = ACTIONS_WIDTH;
+        base[index] = actionsWidth;
       } else {
         base[index] = Math.max(MIN_COLUMN_WIDTH, Math.round(size));
       }
-      return fillWidthsToContainer(base, tableWidth, index);
+      return fillWidthsToContainer(base, tableWidth, index, columns, actionsWidth);
     });
   }
 
@@ -385,22 +457,20 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
                 return (
                   <Cell truncated={false} interactive className="admin-table-actions-cell">
                     <div className="admin-table-actions">
-                      <Button
-                        small
-                        minimal
-                        icon="edit"
-                        aria-label="Edit"
-                        active={String(id) === String(selectedId)}
-                        onClick={() => navigate(`/${slug}/${id}/edit`)}
-                      />
-                      <Button
-                        small
-                        minimal
-                        icon="trash"
-                        intent={Intent.DANGER}
-                        aria-label="Delete"
-                        onClick={() => setPending(id)}
-                      />
+                      {actions.map((action) => (
+                        <Button
+                          key={action.name}
+                          small
+                          minimal
+                          icon={action.icon || undefined}
+                          intent={actionIntent(action.color)}
+                          aria-label={action.label || action.name}
+                          title={action.label || action.name}
+                          disabled={actionBusy}
+                          active={action.builtin === "edit" && String(id) === String(selectedId)}
+                          onClick={() => onActionClick(id, action)}
+                        />
+                      ))}
                     </div>
                   </Cell>
                 );
@@ -416,7 +486,7 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
         </div>
       )}
       <Alert
-        isOpen={pending != null}
+        isOpen={pending?.kind === "delete"}
         intent={Intent.DANGER}
         icon="trash"
         cancelButtonText="Cancel"
@@ -424,7 +494,56 @@ export function ResourceList({ selectedId, listEpoch = 0, onMeta }) {
         onCancel={() => setPending(null)}
         onConfirm={destroy}
       >
-        <p>Delete this record?</p>
+        <p>{pending?.action?.confirm || "Delete this record?"}</p>
+      </Alert>
+      <Alert
+        isOpen={pending?.kind === "action"}
+        intent={actionIntent(pending?.action?.color) || Intent.PRIMARY}
+        icon={pending?.action?.icon || "confirm"}
+        cancelButtonText="Cancel"
+        confirmButtonText={pending?.action?.label || "Continue"}
+        loading={actionBusy}
+        onCancel={() => setPending(null)}
+        onConfirm={runPendingAction}
+      >
+        <p>{pending?.action?.confirm || "Run this action?"}</p>
+      </Alert>
+      <Alert
+        isOpen={Boolean(revealedPassword)}
+        intent={Intent.SUCCESS}
+        icon="key"
+        confirmButtonText="Copy & close"
+        canEscapeKeyCancel
+        canOutsideClickCancel
+        onCancel={() => setRevealedPassword("")}
+        onConfirm={async () => {
+          try {
+            await navigator.clipboard.writeText(revealedPassword);
+          } catch {
+            /* ignore */
+          }
+          setRevealedPassword("");
+        }}
+      >
+        <p>New password (shown once):</p>
+        <InputGroup
+          readOnly
+          value={revealedPassword}
+          rightElement={
+            <Button
+              minimal
+              icon="duplicate"
+              aria-label="Copy password"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(revealedPassword);
+                } catch {
+                  /* ignore */
+                }
+              }}
+            />
+          }
+        />
       </Alert>
     </div>
   );
@@ -576,41 +695,114 @@ function toDateValue(value) {
 }
 
 function preferredColumnWidth(col) {
-  if (!col) return 160;
+  if (!col) return 200;
   if (col.name === "id") return 72;
-  if (col.type === "boolean") return 110;
-  if (col.type === "integer" || col.type === "numeric") return 120;
-  if (col.type === "date") return 140;
-  if (col.type === "email" || col.type === "url") return 200;
-  return 180;
+  switch (col.type) {
+    case "boolean":
+      return 96;
+    case "integer":
+    case "numeric":
+      return 100;
+    case "date":
+      return 128;
+    case "email":
+    case "url":
+      return 220;
+    case "textarea":
+      return 420;
+    default:
+      return 220;
+  }
 }
 
-function columnWidthsFor(tableWidth, columns) {
+/** Compact columns stay content-sized; text-heavy ones absorb leftover width. */
+function isFlexibleColumn(col) {
+  if (!col) return true;
+  if (col.name === "id") return false;
+  switch (col.type) {
+    case "boolean":
+    case "integer":
+    case "numeric":
+    case "date":
+      return false;
+    default:
+      return true;
+  }
+}
+
+function flexibleColumnIndices(columns, avoidIndex = -1) {
+  const indices = [];
+  for (let i = 0; i < columns.length; i += 1) {
+    if (i === avoidIndex) continue;
+    if (isFlexibleColumn(columns[i])) indices.push(i);
+  }
+  if (indices.length) return indices;
+  // Fallback: any non-avoided data column so we can still fill the container.
+  for (let i = 0; i < columns.length; i += 1) {
+    if (i !== avoidIndex) indices.push(i);
+  }
+  return indices;
+}
+
+/** Prefer textarea columns as the slack sink, then other flexible text columns. */
+function pickSlackTarget(flexible, columns) {
+  if (!flexible.length) return -1;
+  for (let i = flexible.length - 1; i >= 0; i -= 1) {
+    if (columns?.[flexible[i]]?.type === "textarea") return flexible[i];
+  }
+  return flexible[flexible.length - 1];
+}
+
+function columnWidthsFor(tableWidth, columns, actionsWidth = MIN_ACTIONS_WIDTH) {
   const dataColumnCount = columns.length;
   const count = Math.max(dataColumnCount, 0) + 1;
   const prefs = columns.map(preferredColumnWidth);
   if (!(tableWidth > 0)) {
-    return [...prefs.map((w) => w || 160), ACTIONS_WIDTH].slice(0, count);
+    return [...prefs.map((w) => w || 200), actionsWidth].slice(0, count);
   }
-  const available = Math.max(tableWidth, ACTIONS_WIDTH + dataColumnCount * MIN_COLUMN_WIDTH);
-  const usable = Math.max(available - ACTIONS_WIDTH, dataColumnCount * MIN_COLUMN_WIDTH);
-  const prefTotal = prefs.reduce((sum, w) => sum + w, 0) || 1;
-  const widths = prefs.map((pref) => Math.max(MIN_COLUMN_WIDTH, Math.floor((pref / prefTotal) * usable)));
-  widths.push(ACTIONS_WIDTH);
-  return fillWidthsToContainer(widths, available);
+  const available = Math.max(tableWidth, actionsWidth + dataColumnCount * MIN_COLUMN_WIDTH);
+  const usable = Math.max(available - actionsWidth, dataColumnCount * MIN_COLUMN_WIDTH);
+
+  const widths = new Array(dataColumnCount).fill(MIN_COLUMN_WIDTH);
+  const flexible = flexibleColumnIndices(columns);
+  const fixed = [];
+  for (let i = 0; i < dataColumnCount; i += 1) {
+    if (!flexible.includes(i)) fixed.push(i);
+  }
+
+  let fixedSum = 0;
+  for (const i of fixed) {
+    widths[i] = Math.max(MIN_COLUMN_WIDTH, prefs[i]);
+    fixedSum += widths[i];
+  }
+
+  const flexBudget = Math.max(flexible.length * MIN_COLUMN_WIDTH, usable - fixedSum);
+  const flexPrefTotal = flexible.reduce((sum, i) => sum + prefs[i], 0) || 1;
+  let assigned = 0;
+  for (const i of flexible) {
+    const w = Math.max(MIN_COLUMN_WIDTH, Math.floor((prefs[i] / flexPrefTotal) * flexBudget));
+    widths[i] = w;
+    assigned += w;
+  }
+  const remainder = flexBudget - assigned;
+  if (remainder !== 0) {
+    const target = pickSlackTarget(flexible, columns);
+    if (target >= 0) widths[target] = Math.max(MIN_COLUMN_WIDTH, widths[target] + remainder);
+  }
+
+  widths.push(actionsWidth);
+  return fillWidthsToContainer(widths, available, -1, columns, actionsWidth);
 }
 
-/** Keep column widths summing to the container; absorb slack into a flexible column. */
-function fillWidthsToContainer(widths, tableWidth, avoidIndex = -1) {
+/** Keep column widths summing to the container; absorb slack into flexible text columns. */
+function fillWidthsToContainer(widths, tableWidth, avoidIndex = -1, columns = null, actionsWidth = MIN_ACTIONS_WIDTH) {
   if (!(tableWidth > 0) || !widths.length) return widths;
   const next = widths.map((w) => Math.max(MIN_COLUMN_WIDTH, Math.round(w)));
   const actionsIndex = next.length - 1;
-  next[actionsIndex] = ACTIONS_WIDTH;
+  next[actionsIndex] = actionsWidth;
 
-  const flexible = [];
-  for (let i = 0; i < actionsIndex; i += 1) {
-    if (i !== avoidIndex) flexible.push(i);
-  }
+  const dataColumns = columns || next.slice(0, actionsIndex).map(() => ({ type: "text" }));
+  const flexible = flexibleColumnIndices(dataColumns, avoidIndex);
   if (flexible.length === 0 && actionsIndex > 0) {
     flexible.push(avoidIndex >= 0 && avoidIndex !== 0 ? 0 : Math.max(0, actionsIndex - 1));
   }
@@ -619,13 +811,13 @@ function fillWidthsToContainer(widths, tableWidth, avoidIndex = -1) {
   let delta = tableWidth - sum;
   if (delta === 0) return next;
 
-  // Prefer adjusting the last flexible column (usually a text field).
-  const target = flexible[flexible.length - 1];
+  const target = pickSlackTarget(flexible, dataColumns);
+  if (target < 0) return next;
   next[target] = Math.max(MIN_COLUMN_WIDTH, next[target] + delta);
   sum = next.reduce((a, b) => a + b, 0);
   delta = tableWidth - sum;
   if (delta !== 0 && flexible.length > 1) {
-    const other = flexible[0] === target ? flexible[1] : flexible[0];
+    const other = flexible.find((i) => i !== target) ?? flexible[0];
     next[other] = Math.max(MIN_COLUMN_WIDTH, next[other] + delta);
   }
   return next;

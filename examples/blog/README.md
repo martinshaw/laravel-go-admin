@@ -14,3 +14,5 @@ go run .
 ```
 
 Sign in at `/admin/login` as `ada@example.com` / `password`.
+
+Users list includes a **Regenerate password** row action (custom `tables.Action`); create hashes the password via `MutateDataBeforeCreate`.

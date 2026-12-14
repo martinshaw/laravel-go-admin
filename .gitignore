@@ -18,6 +18,9 @@ Desktop.ini
 *.dylib
 *.test
 *.out
+# Local example binaries (go build .)
+examples/*/app
+examples/*/*.exe
 coverage.out
 coverage.txt
 *.coverprofile

@@ -65,6 +65,12 @@ type CreateButtonLabel interface {
 	CreateButtonLabel() string
 }
 
+// HasActions optionally replaces the default table row actions ([Edit, Delete]).
+// Return a full Filament-style slice; include tables.EditAction / tables.DeleteAction to keep them.
+type HasActions interface {
+	Actions() []tables.Action
+}
+
 type boundResource struct {
 	raw   Resource
 	panel *Panel
@@ -245,6 +251,33 @@ func (b boundResource) table() tables.Schema {
 		return tables.FromModel(b.raw.Model())
 	}
 	return s
+}
+
+func (b boundResource) actions() []tables.Action {
+	if m, ok := b.raw.(HasActions); ok {
+		if actions := m.Actions(); actions != nil {
+			return actions
+		}
+	}
+	return []tables.Action{tables.EditAction(), tables.DeleteAction()}
+}
+
+func (b boundResource) actionSchemas() []tables.Action {
+	actions := b.actions()
+	out := make([]tables.Action, 0, len(actions))
+	for _, a := range actions {
+		out = append(out, a.Schema())
+	}
+	return out
+}
+
+func (b boundResource) findAction(name string) (tables.Action, bool) {
+	for _, a := range b.actions() {
+		if a.Name == name {
+			return a, true
+		}
+	}
+	return tables.Action{}, false
 }
 
 func (b boundResource) tableName() string {

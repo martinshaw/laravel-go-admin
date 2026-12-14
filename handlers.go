@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"sort"
 
+	"github.com/martinshaw/laravel-go-admin/tables"
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 )
@@ -143,6 +144,7 @@ func (p *Package) listRecords(r *web.Request) *web.Response {
 		"modelLabelPlural": b.plural(),
 		"createLabel":      b.createButtonLabel(),
 		"table":            b.table(),
+		"actions":          b.actionSchemas(),
 		"can":              map[string]bool{"create": b.policy().checkCreate(r) == nil},
 		"title":            b.titleAttr(),
 		"formDisplay":      b.formDisplay(),
@@ -208,6 +210,10 @@ func (p *Package) storeRecord(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	clean, err = b.mutateBeforeCreate(r, clean)
+	if err != nil {
+		return web.Fail(err)
+	}
 	rec, err := b.create(r, clean)
 	if err != nil {
 		return web.Fail(err)
@@ -251,6 +257,10 @@ func (p *Package) updateRecord(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	clean, err = b.mutateBeforeSave(r, clean, rec)
+	if err != nil {
+		return web.Fail(err)
+	}
 	updated, err := b.update(r, id, clean)
 	if err != nil {
 		return web.Fail(err)
@@ -275,6 +285,46 @@ func (p *Package) destroyRecord(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return web.NoContent()
+}
+
+func (p *Package) runAction(r *web.Request) *web.Response {
+	b, fail := p.bindResource(r)
+	if fail != nil {
+		return fail
+	}
+	id := r.PathValue("id")
+	name := r.PathValue("action")
+	action, ok := b.findAction(name)
+	if !ok {
+		return web.Abort(404)
+	}
+	if action.IsBuiltin() {
+		return web.JSON(map[string]any{"message": "Built-in actions are handled by the client."}).
+			WithStatus(http.StatusBadRequest)
+	}
+	if action.Handler() == nil {
+		return web.JSON(map[string]any{"message": "Action has no handler."}).
+			WithStatus(http.StatusBadRequest)
+	}
+	rec, err := b.find(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if authz := action.Authorizer(); authz != nil {
+		if err := authz(r, rec); err != nil {
+			return web.Fail(err)
+		}
+	} else if err := b.policy().checkUpdate(r, rec); err != nil {
+		return web.Fail(err)
+	}
+	result, err := action.Handler()(tables.ActionContext{Request: r, Record: rec})
+	if err != nil {
+		return web.Fail(err)
+	}
+	if result == nil {
+		return web.NoContent()
+	}
+	return web.JSON(result)
 }
 
 func bindValues(r *web.Request) (map[string]any, error) {
